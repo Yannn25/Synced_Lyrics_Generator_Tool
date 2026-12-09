@@ -1,13 +1,10 @@
 packages:
   - .
 
+# Native/binary dependencies whose install scripts must run so that
+# esbuild, sharp and unrs-resolver fetch/build their platform binaries.
 allowBuilds:
-  esbuild: set this to true or false
-  msw: set this to true or false
-  sharp: set this to true or false
-  unrs-resolver: set this to true or false
-
-ignoredBuiltDependencies:
-  - msw
-  - sharp
-  - unrs-resolver
+  esbuild: true
+  msw: true
+  sharp: true
+  unrs-resolver: true
