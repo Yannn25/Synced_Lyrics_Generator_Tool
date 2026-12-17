@@ -1,6 +1,7 @@
 'use client'
 
 import React from "react";
+import { motion } from "framer-motion";
 import { FileJson, FileText, Download, Guitar } from "lucide-react";
 import { LyricLine, ChordLine, UnifiedLine, UnifiedSong } from "@/types";
 import { useExport } from "@/hooks/useExport";
@@ -11,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { floatHover, floatTap } from "@/lib/animations";
 
 interface ExportPanelProps {
   lyrics: (LyricLine | UnifiedLine)[];
@@ -22,6 +24,7 @@ interface ExportPanelProps {
   compact?: boolean;
   /** Afficher la carte wrapper ou juste le contenu */
   showCard?: boolean;
+  showChords?: boolean;
 }
 
 /**
@@ -40,7 +43,8 @@ const ExportPanel: React.FC<ExportPanelProps> = ({
   audioBaseName,
   exporter,
   compact = false,
-  showCard = true
+  showCard = true,
+  showChords = true
 }) => {
   const { quickExport, getExportStats } = exporter;
   const stats = getExportStats(lyrics, chords.length > 0 ? chords : undefined);
@@ -69,7 +73,7 @@ const ExportPanel: React.FC<ExportPanelProps> = ({
   const content = (
     <>
       {/* Stats de progression */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">Lyrics</span>
           <Badge
@@ -87,7 +91,7 @@ const ExportPanel: React.FC<ExportPanelProps> = ({
         <Progress value={stats.percentage} className="h-2" />
 
         {/* Stats chords (si présents) */}
-        {stats.hasChords && (
+        {showChords && stats.hasChords && (
           <>
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground flex items-center gap-1.5">
@@ -113,35 +117,37 @@ const ExportPanel: React.FC<ExportPanelProps> = ({
 
       {/* Boutons d'export */}
       <div className={cn(
-        "grid gap-4",
+        "grid gap-5",
         compact ? "grid-cols-2" : "grid-cols-1 md:grid-cols-2"
       )}>
         {/* Export JSON */}
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <motion.button
+                type="button"
                 onClick={handleExportJSON}
                 disabled={!canExport}
+                whileHover={canExport ? floatHover : undefined}
+                whileTap={canExport ? floatTap : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-3 p-6 rounded-xl border-2 transition-all duration-300",
-                  "hover:border-primary hover:bg-primary/5",
+                  "flex flex-col items-center gap-4 p-8 rounded-2xl border-2 transition-colors duration-300",
                   canExport
-                    ? "border-white/10 bg-slate-800/30 cursor-pointer"
+                    ? "border-white/10 bg-slate-800/30 cursor-pointer hover:border-primary hover:bg-primary/5"
                     : "border-white/5 bg-slate-800/10 cursor-not-allowed opacity-50",
-                  compact && "p-4 gap-2"
+                  compact && "p-5 gap-2.5"
                 )}
               >
                 <div className={cn(
-                  "rounded-full bg-blue-500/20 flex items-center justify-center",
-                  compact ? "w-10 h-10" : "w-14 h-14"
+                  "rounded-full bg-blue-500/20 flex items-center justify-center shadow-lg shadow-blue-500/10",
+                  compact ? "w-11 h-11" : "w-16 h-16"
                 )}>
                   <FileJson className={cn("text-blue-400", compact ? "h-5 w-5" : "h-7 w-7")} />
                 </div>
                 <div className="text-center">
-                  <h4 className="font-semibold text-foreground">JSON</h4>
+                  <h4 className="font-semibold text-foreground text-lg">JSON</h4>
                   {!compact && (
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground mt-1.5">
                       {stats.hasChords
                         ? "Lyrics + Accords synchronisés"
                         : "Format structuré, idéal pour les développeurs"
@@ -153,13 +159,13 @@ const ExportPanel: React.FC<ExportPanelProps> = ({
                   <Badge variant="outline" className="text-xs">
                     .json
                   </Badge>
-                  {stats.hasChords && (
+                  {showChords && stats.hasChords && (
                     <Badge variant="outline" className="text-[10px] bg-purple-500/10 text-purple-400 border-purple-500/30">
                       + accords
                     </Badge>
                   )}
                 </div>
-              </button>
+              </motion.button>
             </TooltipTrigger>
             <TooltipContent>
               {canExport
@@ -176,28 +182,30 @@ const ExportPanel: React.FC<ExportPanelProps> = ({
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <motion.button
+                type="button"
                 onClick={handleExportLRC}
                 disabled={!canExport}
+                whileHover={canExport ? floatHover : undefined}
+                whileTap={canExport ? floatTap : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-3 p-6 rounded-xl border-2 transition-all duration-300",
-                  "hover:border-primary hover:bg-primary/5",
+                  "flex flex-col items-center gap-4 p-8 rounded-2xl border-2 transition-colors duration-300",
                   canExport
-                    ? "border-white/10 bg-slate-800/30 cursor-pointer"
+                    ? "border-white/10 bg-slate-800/30 cursor-pointer hover:border-primary hover:bg-primary/5"
                     : "border-white/5 bg-slate-800/10 cursor-not-allowed opacity-50",
-                  compact && "p-4 gap-2"
+                  compact && "p-5 gap-2.5"
                 )}
               >
                 <div className={cn(
-                  "rounded-full bg-purple-500/20 flex items-center justify-center",
-                  compact ? "w-10 h-10" : "w-14 h-14"
+                  "rounded-full bg-purple-500/20 flex items-center justify-center shadow-lg shadow-purple-500/10",
+                  compact ? "w-11 h-11" : "w-16 h-16"
                 )}>
                   <FileText className={cn("text-purple-400", compact ? "h-5 w-5" : "h-7 w-7")} />
                 </div>
                 <div className="text-center">
-                  <h4 className="font-semibold text-foreground">LRC</h4>
+                  <h4 className="font-semibold text-foreground text-lg">LRC</h4>
                   {!compact && (
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground mt-1.5">
                       Lyrics uniquement, compatible lecteurs standards
                     </p>
                   )}
@@ -205,7 +213,7 @@ const ExportPanel: React.FC<ExportPanelProps> = ({
                 <Badge variant="outline" className="text-xs">
                   .lrc
                 </Badge>
-              </button>
+              </motion.button>
             </TooltipTrigger>
             <TooltipContent>
               {canExport
@@ -228,7 +236,7 @@ const ExportPanel: React.FC<ExportPanelProps> = ({
 
   // Mode sans carte (pour intégration dans StepExport)
   if (!showCard) {
-    return <div className="flex flex-col gap-4">{content}</div>;
+    return <div className="flex flex-col gap-5">{content}</div>;
   }
 
   // Mode avec carte (standalone)
@@ -256,7 +264,7 @@ const ExportPanel: React.FC<ExportPanelProps> = ({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-5">
         {content}
       </CardContent>
     </Card>

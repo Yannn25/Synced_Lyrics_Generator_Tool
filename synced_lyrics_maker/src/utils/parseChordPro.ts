@@ -152,3 +152,12 @@ export function extractChords(text: string): { strippedText: string, chords: Cho
 
     return { strippedText, chords };
 }
+
+
+/**
+ * Compte le nombre d'accords (tokens [X]) dans un texte ChordPro,
+ * en ignorant les sections et les directives.
+ */
+export function countChords(text: string): number {
+  return parseChordPro(text).reduce((total, line) => total + line.chords.length, 0);
+}

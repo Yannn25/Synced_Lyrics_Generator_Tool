@@ -30,6 +30,7 @@ import {
   stepTransition,
   staggerContainerVariants,
   staggerItemVariants,
+  floatHover,
 } from "@/lib/animations";
 
 // Composant réutilisable
@@ -46,13 +47,11 @@ interface StepExportProps {
   exporter: ReturnType<typeof useExport>;
   onBack: () => void;
   onPreviewLyrics: () => void;
+  addChords: boolean;
 }
 
 /**
  * StepExport - Conteneur pour l'étape 3 du workflow (Export)
- *
- * Utilise ExportPanel pour les boutons d'export.
- * Affiche des stats finales et le bouton Preview.
  */
 export default function StepExport({
   audio,
@@ -63,6 +62,7 @@ export default function StepExport({
   exporter,
   onBack,
   onPreviewLyrics,
+  addChords,
 }: StepExportProps) {
   const stats = exporter.getExportStats(lyrics, chords);
 
@@ -90,24 +90,24 @@ export default function StepExport({
       className="flex flex-col gap-8 pb-10"
     >
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-start justify-between mb-4">
         <div>
-          <h2 className="text-xl font-bold text-foreground flex items-center gap-3">
-            <Sparkles className="h-5 w-5 text-primary" />
+          <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+            <Sparkles className="h-6 w-6 text-primary" />
             Export
           </h2>
-          <p className="text-sm text-muted-foreground mt-2">
+          <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
             Prévisualise puis télécharge tes lyrics synchronisées
           </p>
         </div>
 
         {/* Bouton Preview Lyrics */}
-        <div className="flex items-center gap-4">
-          <StepHelpModal step={3} />
+        <div className="flex items-center gap-4 pt-1">
+          <StepHelpModal step="export" />
           <Button
             variant="outline"
             onClick={onPreviewLyrics}
-            className="gap-2 h-10 px-5 border-white/10 hover:bg-white/5"
+            className="gap-2 h-11 px-5 border-white/10 hover:bg-white/5"
             disabled={!audio.isLoaded || stats.synced === 0}
           >
             <Play className="h-4 w-4" />
@@ -125,12 +125,13 @@ export default function StepExport({
       >
         <motion.div
           variants={staggerItemVariants}
+          whileHover={floatHover}
           className={cn(
-            "p-6 text-center rounded-2xl border transition-all duration-300 hover:border-white/20 hover:bg-slate-800/60 shadow-lg",
+            "p-7 text-center rounded-2xl border transition-all duration-300 hover:border-white/20 hover:bg-slate-800/60 shadow-lg",
             "bg-slate-900/40 backdrop-blur-xl border-white/5"
           )}
         >
-          <div className="flex items-center justify-center gap-2 mb-3">
+          <div className="flex items-center justify-center gap-2 mb-4">
             <div className="p-2 rounded-full bg-slate-800/50">
                 <FileText className="h-4 w-4 text-primary" />
             </div>
@@ -145,12 +146,13 @@ export default function StepExport({
 
         <motion.div
           variants={staggerItemVariants}
+          whileHover={floatHover}
           className={cn(
-            "p-6 text-center rounded-2xl border transition-all duration-300 hover:border-green-500/30 hover:bg-green-500/5 shadow-lg",
+            "p-7 text-center rounded-2xl border transition-all duration-300 hover:border-green-500/30 hover:bg-green-500/5 shadow-lg",
             "bg-slate-900/40 backdrop-blur-xl border-white/5"
           )}
         >
-          <div className="flex items-center justify-center gap-2 mb-3">
+          <div className="flex items-center justify-center gap-2 mb-4">
              <div className="p-2 rounded-full bg-green-500/10">
                 <CheckCircle2 className="h-4 w-4 text-green-400" />
             </div>
@@ -165,12 +167,13 @@ export default function StepExport({
 
         <motion.div
           variants={staggerItemVariants}
+          whileHover={floatHover}
           className={cn(
-            "p-6 text-center rounded-2xl border transition-all duration-300 hover:border-yellow-500/30 hover:bg-yellow-500/5 shadow-lg",
+            "p-7 text-center rounded-2xl border transition-all duration-300 hover:border-yellow-500/30 hover:bg-yellow-500/5 shadow-lg",
             "bg-slate-900/40 backdrop-blur-xl border-white/5"
           )}
         >
-          <div className="flex items-center justify-center gap-2 mb-3">
+          <div className="flex items-center justify-center gap-2 mb-4">
              <div className="p-2 rounded-full bg-yellow-500/10">
                 <Sparkles className="h-4 w-4 text-yellow-400" />
             </div>
@@ -185,12 +188,13 @@ export default function StepExport({
 
         <motion.div
           variants={staggerItemVariants}
+          whileHover={floatHover}
           className={cn(
-            "p-6 text-center rounded-2xl border transition-all duration-300 hover:border-blue-500/30 hover:bg-blue-500/5 shadow-lg",
+            "p-7 text-center rounded-2xl border transition-all duration-300 hover:border-blue-500/30 hover:bg-blue-500/5 shadow-lg",
             "bg-slate-900/40 backdrop-blur-xl border-white/5"
           )}
         >
-          <div className="flex items-center justify-center gap-2 mb-3">
+          <div className="flex items-center justify-center gap-2 mb-4">
              <div className="p-2 rounded-full bg-blue-500/10">
                 <Clock className="h-4 w-4 text-blue-400" />
             </div>
@@ -204,7 +208,7 @@ export default function StepExport({
         </motion.div>
       </motion.div>
 
-      {/* Export Panel - Réutilisation du composant */}
+      {/* Export Panel */}
       <Card
         className={cn(
           "relative overflow-hidden rounded-2xl mb-4",
@@ -215,7 +219,7 @@ export default function StepExport({
       >
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
-        <CardHeader className="pb-2 pt-6 px-8">
+        <CardHeader className="pb-3 pt-8 px-8">
           <CardTitle className="flex items-center gap-3 text-foreground text-lg">
             <div className="p-2 bg-primary/10 rounded-lg">
                 <Download className="h-5 w-5 text-primary" />
@@ -227,8 +231,7 @@ export default function StepExport({
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="p-8 pt-4">
-          {/* Utilisation de ExportPanel sans la carte wrapper */}
+        <CardContent className="p-8 pt-5">
           <ExportPanel
             lyrics={lyrics}
             chords={chords}
@@ -236,6 +239,7 @@ export default function StepExport({
             audioBaseName={audioBaseName}
             exporter={exporter}
             showCard={false}
+            showChords={addChords}
           />
         </CardContent>
       </Card>
@@ -250,7 +254,7 @@ export default function StepExport({
         )}
       >
          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-         
+        
         <CardContent className="p-1">
           <AudioPlayer
             audio={audio}

@@ -11,7 +11,7 @@ import StepHelpModal from "@/components/workflow/StepHelpModal";
 import { useAudio } from "@/hooks/useAudio";
 import { UnifiedLine } from "@/types";
 import { cn } from "@/lib/utils";
-import { stepVariants, stepTransition } from "@/lib/animations";
+import { stepVariants, stepTransition, floatHover, floatTap } from "@/lib/animations";
 
 interface StepSyncProps {
   audio: ReturnType<typeof useAudio>;
@@ -27,12 +27,11 @@ interface StepSyncProps {
   onContinue: () => void;
   onPreviewLyrics: () => void;
   onBack?: () => void;
+  addChords: boolean;
 }
 
 /**
  * StepSync - Étape 2 : Synchronisation Unifiée (ChordPro)
- *
- * Restaure le look "Card" avec AudioPlayer et UnifiedLyricsList.
  */
 export default function StepSync({
   audio,
@@ -48,6 +47,7 @@ export default function StepSync({
   onContinue,
   onPreviewLyrics,
   onBack,
+  addChords,
 }: StepSyncProps) {
   // Obtenir la ligne sélectionnée
   const selectedLine = useMemo(
@@ -100,28 +100,28 @@ export default function StepSync({
       className="flex flex-col gap-8 h-full pb-10"
     >
       {/* Header avec progression */}
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex items-start justify-between gap-4 mb-2">
         <div>
-          <h2 className="text-xl font-bold text-foreground">
+          <h2 className="text-2xl font-bold text-foreground">
             Synchronisation
           </h2>
-          <p className="text-sm text-muted-foreground mt-2">
+          <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
             Écoute l'audio et synchronise chaque ligne (Espace = Play, Entrée = Sync)
           </p>
         </div>
 
         {/* Indicateur de progression */}
-        <div className="flex items-center gap-6 bg-slate-900/40 p-3 rounded-xl border border-white/5 backdrop-blur-sm shadow-sm">
-          <StepHelpModal step={2} />
+        <div className="flex items-center gap-6 bg-slate-900/40 p-4 rounded-2xl border border-white/5 backdrop-blur-sm shadow-sm">
+          <StepHelpModal step="sync" />
           
           <div className="h-8 w-px bg-white/10" />
           
-          <div className="flex flex-col items-end gap-1.5 min-w-[120px]">
+          <div className="flex flex-col items-end gap-2 min-w-[130px]">
              <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-bold text-primary tabular-nums">{syncStats.synced}</span>
+                <span className="text-3xl font-bold text-primary tabular-nums">{syncStats.synced}</span>
                 <span className="text-sm text-muted-foreground font-medium">/ {syncStats.total}</span>
              </div>
-            <div className="w-full h-1.5 bg-slate-800/80 rounded-full overflow-hidden shadow-inner">
+            <div className="w-full h-2 bg-slate-800/80 rounded-full overflow-hidden shadow-inner">
               <div
                 className="h-full bg-gradient-to-r from-primary-darkest to-primary transition-all duration-500 ease-out"
                 style={{ width: `${syncStats.percentage}%` }}
@@ -132,7 +132,11 @@ export default function StepSync({
       </div>
 
       {/* Contrôles audio mini */}
-      <div className="bg-slate-900/30 rounded-xl border border-white/5 p-1 backdrop-blur overflow-hidden shadow-lg mb-4">
+      <motion.div
+        whileHover={floatHover}
+        whileTap={floatTap}
+        className="glass rounded-2xl p-1 overflow-hidden mb-4"
+      >
         <AudioPlayer
             audio={audio}
             onSyncLine={onSyncLine}
@@ -140,12 +144,12 @@ export default function StepSync({
             showSyncButton={true}
             compact={true}
         />
-      </div>
+      </motion.div>
 
       {/* Liste des lignes */}
       <div className="flex-1 min-h-[300px] sm:min-h-[400px] max-h-[60vh] sm:max-h-[70vh] bg-slate-950/20 rounded-2xl border border-white/5 overflow-hidden shadow-inner flex flex-col relative">
          <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-slate-950/50 to-transparent z-10 pointer-events-none"/>
-         <div className="flex-1 overflow-auto touch-scroll p-2">
+         <div className="flex-1 overflow-auto touch-scroll p-3 custom-scrollbar">
              <UnifiedLyricsList
                 lines={lines}
                 selectedLineId={selectedLineId}
@@ -154,21 +158,23 @@ export default function StepSync({
                 onUpdateTimestamp={onUpdateTimestamp}
                 onUpdateLineContent={onUpdateLineContent}
                 onDeleteLine={onDeleteLine}
+                showChords={addChords}
              />
          </div>
          <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-slate-950/50 to-transparent z-10 pointer-events-none"/>
       </div>
 
       {/* Footer Actions */}
-      <div
+      <motion.div
+        whileHover={floatHover}
         className={cn(
-          "flex items-center justify-between p-6 rounded-2xl border transition-all duration-300 shadow-lg",
+          "flex items-center justify-between p-6 sm:p-7 rounded-2xl border transition-all duration-300 shadow-lg",
           canExport
             ? "border-green-500/20 bg-green-500/5 shadow-green-500/5"
             : "border-white/5 bg-slate-900/40 shadow-xl"
         )}
       >
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-foreground">
             {canExport ? "Prêt à exporter !" : "Synchronisez au moins une ligne"}
           </span>
@@ -221,7 +227,7 @@ export default function StepSync({
             onClick={onContinue}
             disabled={!canExport}
             className={cn(
-              "gap-2 transition-all duration-300",
+              "gap-2",
               canExport && "bg-green-500 hover:bg-green-600"
             )}
           >
@@ -229,7 +235,7 @@ export default function StepSync({
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
-      </div>
+      </motion.div>
     </motion.div>
   );
 }
