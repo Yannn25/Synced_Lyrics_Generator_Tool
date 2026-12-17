@@ -52,7 +52,7 @@ export interface CurrentLyricDisplayProps {
 }
 
 // Props for the multiple step workflow
-export type WorkflowStep = 1 | 2 | 3;
+export type WorkflowStep = 'input' | 'chords' | 'sync' | 'export';
 
 export interface WorkflowState {
     currentStep: WorkflowStep;
@@ -62,6 +62,7 @@ export interface WorkflowState {
 
 export interface StepIndicatorProps {
     currentStep: WorkflowStep;
+    steps: WorkflowStep[];
     canGoToStep: (step: WorkflowStep) => boolean;
     onStepClick: (step: WorkflowStep) => void;
 }
@@ -152,7 +153,9 @@ export type ViewMode = 'lyrics' | 'chords' | 'both';
 
 export type SyncMode = 'lyrics' | 'chords';
 
-export type ChordNotation = 'english' | 'latin' | 'numerical';
+export type ChordNotation = 'english' | 'latin';
+
+export type ScaleMode = 'major' | 'minor' | 'harmonicMinor';
 
 
 
@@ -163,11 +166,12 @@ export type ChordNotation = 'english' | 'latin' | 'numerical';
 
 // Interface pour le format unifié
 export interface UnifiedSong {
-    title?: string;        // Titre du chant
+    title?: string;        // Titre du chant (extrait de {title:...})
     about?: string;        // A propos du chant
     bpm: number;
     timeSignature: string; // Ex: "4/4"
-    key: string;           // Ex: "C"
+    key: string;           // Root de la tonalité (12 racines, ex: "C", "F#")
+    scale?: ScaleMode;     // 'major' | 'minor' | 'harmonicMinor' (défaut major)
     content: string;       // Le texte brut format ChordPro
 }
 

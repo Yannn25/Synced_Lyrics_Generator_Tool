@@ -17,7 +17,8 @@ export function useAudio() {
     });
     const [error, setError] = useState<string | null>(null);
     const [audioBaseName, setAudioBaseName] = useState<string>("");
-  
+    const [isLoading, setIsLoading] = useState<boolean>(false);
+
     // Initialize audio element
     useEffect(() => {
         if (!audioRef.current) {
@@ -34,6 +35,7 @@ export function useAudio() {
             audioRef.current.src = url;
             setError(null);
             setAudioBaseName(baseName || 'synced-lyrics');
+            setIsLoading(true);
         }
     }, []);
 
@@ -63,25 +65,26 @@ export function useAudio() {
         }
       }
     }, [play, pause]);
-  
+
     // Get exact timestamp for syncing (critical for syncing!)
     const getCurrentTimestamp = useCallback( () => {
       return audioRef.current?.currentTime ?? 0;
     }, []);
-  
+
     // Seek (progress bar)
     const seek = useCallback( (time: number) => {
       if (audioRef.current) {
         audioRef.current.currentTime = time;
       }
     }, []);
-  
+
     // Setup event listeners
     useEffect( () => {
         const audio = audioRef.current;
         if(!audio) return;
 
         const handleLoadedMetadata = () => {
+            setIsLoading(false);
             setState(prev => ({
                 ...prev,
                 duration: audio.duration,
@@ -106,6 +109,7 @@ export function useAudio() {
 
         const handleError = () => {
             setError('Impossible de lire le fichier audio');
+            setIsLoading(false);
             setState(prev => ({
                 ...prev,
                 isLoaded: false,
@@ -133,6 +137,7 @@ export function useAudio() {
         ...state,
         audioBaseName,
         error,
+        isLoading,
         loadAudio,
         play,
         pause,

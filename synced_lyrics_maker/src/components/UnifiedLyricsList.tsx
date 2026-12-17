@@ -24,17 +24,11 @@ interface UnifiedLyricsListProps {
     onUpdateTimestamp: (lineId: number, timestamp: number | null) => void;
     onUpdateLineContent: (lineId: number, newContent: string) => void;
     onDeleteLine: (lineId: number) => void;
+    showChords?: boolean;
 }
 
 /**
  * UnifiedLyricsList - Liste des lignes unifiées (paroles + accords) avec édition inline
- *
- * Fonctionnalités :
- * - Sélection de ligne par clic
- * - Édition inline du contenu (originalText) (double-clic ou bouton)
- * - Affichage/suppression du timestamp
- * - Indicateur de synchronisation
- * - Affichage des accords en mode lecture
  */
 const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
     lines,
@@ -43,7 +37,8 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
     onClearTimestamp,
     onUpdateTimestamp,
     onUpdateLineContent,
-    onDeleteLine
+    onDeleteLine,
+    showChords = true,
 }) => {
     // État pour l'édition inline du texte
     const [editingLineId, setEditingLineId] = useState<number | null>(null);
@@ -59,7 +54,6 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
     useEffect(() => {
         if (editingLineId !== null && editInputRef.current) {
             editInputRef.current.focus();
-            // editInputRef.current.select(); // Optionnel : sélectionner tout le texte
         }
     }, [editingLineId]);
 
@@ -75,14 +69,13 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
     const startEditing = (lineId: number, currentText: string) => {
         setEditingLineId(lineId);
         setEditText(currentText);
-        // Annuler l'édition du timestamp si en cours
         setEditingTimestampId(null);
     };
 
     // Sauvegarder l'édition du contenu
     const saveEdit = () => {
         if (editingLineId !== null && editText.trim()) {
-            onUpdateLineContent(editingLineId, editText); // On garde les espaces potentiels pour les accords
+            onUpdateLineContent(editingLineId, editText);
         }
         setEditingLineId(null);
         setEditText('');
@@ -107,15 +100,10 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
 
     // === ÉDITION DU TIMESTAMP ===
 
-    /**
-     * Parse un string de timestamp au format "mm:ss.ms" vers un nombre en secondes
-     * Supporte : "1:23.45", "01:23.45", "83.45" (secondes seules), "1:23"
-     */
     const parseTimestampString = (str: string): number | null => {
         const trimmed = str.trim();
         if (!trimmed) return null;
 
-        // Format mm:ss.ms ou mm:ss
         const colonMatch = trimmed.match(/^(\d+):(\d+(?:\.\d+)?)$/);
         if (colonMatch) {
             const minutes = parseInt(colonMatch[1], 10);
@@ -123,7 +111,6 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
             return minutes * 60 + seconds;
         }
 
-        // Format secondes seules (ex: "83.45")
         const secondsOnly = parseFloat(trimmed);
         if (!isNaN(secondsOnly) && secondsOnly >= 0) {
             return secondsOnly;
@@ -132,15 +119,12 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
         return null;
     };
 
-    // Démarrer l'édition du timestamp
     const startEditingTimestamp = (lineId: number, currentTimestamp: number | null) => {
         setEditingTimestampId(lineId);
         setEditTimestamp(currentTimestamp !== null ? formatTime(currentTimestamp) : '');
-        // Annuler l'édition du texte si en cours
         setEditingLineId(null);
     };
 
-    // Sauvegarder l'édition du timestamp
     const saveTimestampEdit = () => {
         if (editingTimestampId !== null) {
             const parsedTime = parseTimestampString(editTimestamp);
@@ -150,13 +134,11 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
         setEditTimestamp('');
     };
 
-    // Annuler l'édition du timestamp
     const cancelTimestampEdit = () => {
         setEditingTimestampId(null);
         setEditTimestamp('');
     };
 
-    // Gestion des touches clavier dans l'input d'édition du timestamp
     const handleTimestampKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -170,11 +152,16 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
     // Rendu du contenu d'une ligne (texte + accords)
     const renderLineContent = (line: UnifiedLine) => {
         const { strippedText, chords } = line;
+
+        // Sans accords : afficher uniquement le texte
+        if (!showChords) {
+            return <span className="text-foreground/80">{strippedText}</span>;
+        }
         
         // Cas spécial : ligne purement instrumentale (accords seuls)
         if (line.isInstrumental) {
             return (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2.5">
                     <div className="flex items-center gap-2">
                         <Badge className="text-xs bg-amber-500/20 text-amber-300 border-amber-500/30 font-medium">
                             🎸 Instrumental
@@ -205,11 +192,9 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
         let lastIndex = 0;
 
         sortedChords.forEach((chord, i) => {
-            // Text before chord
             if (chord.index > lastIndex) {
                 parts.push(strippedText.slice(lastIndex, chord.index));
             }
-            // Chord
             parts.push(
                 <span key={`chord-${i}`} className="text-purple-400 font-bold mx-0.5 text-xs align-text-top bg-purple-500/10 px-1 rounded inline-block -mt-1 transform -translate-y-[2px]">
                     {chord.symbol}
@@ -218,7 +203,6 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
             lastIndex = chord.index;
         });
 
-        // Remaining text
         if (lastIndex < strippedText.length) {
             parts.push(strippedText.slice(lastIndex));
         }
@@ -235,7 +219,6 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
     return (
         <Card className={cn(
             "relative overflow-hidden h-full flex flex-col",
-            // Effet Glass
             "bg-slate-900/40 backdrop-blur-xl",
             "border border-white/10",
             "shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
@@ -243,7 +226,7 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
             {/* Reflet glass subtil en haut */}
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
-            <CardHeader className="pb-4">
+            <CardHeader className="pb-5">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <CardTitle className="flex items-center gap-2 text-foreground">
@@ -251,7 +234,6 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                             Liste des Lignes
                         </CardTitle>
 
-                        {/* Stats de synchronisation */}
                         {totalCount > 0 && (
                             <Badge
                                 variant="outline"
@@ -267,15 +249,14 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                         )}
                     </div>
 
-                    {/* Raccourcis clavier (mode compact) */}
                     <ShortcutsHint compact />
                 </div>
                 <CardDescription>
-                    Clique sur une ligne pour la sélectionner, puis appuie sur <kbd className="px-1 py-0.5 bg-slate-700 rounded text-[10px]">Entrée</kbd> ou <kbd className="px-1 py-0.5 bg-slate-700 rounded text-[10px]">Sync</kbd>. Double-clique pour éditer le ChordPro.
+                    Clique sur une ligne pour la sélectionner, puis appuie sur <kbd className="px-1.5 py-0.5 bg-slate-700 rounded text-[10px]">Entrée</kbd> ou <kbd className="px-1.5 py-0.5 bg-slate-700 rounded text-[10px]">Sync</kbd>. Double-clique pour éditer le ChordPro.
                 </CardDescription>
             </CardHeader>
 
-            <CardContent className="flex-1 overflow-y-auto px-2">
+            <CardContent className="flex-1 overflow-y-auto px-2 custom-scrollbar">
                 {lines.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full py-12 text-center">
                         <List className="h-12 w-12 text-muted-foreground/30 mb-4" />
@@ -285,7 +266,7 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                         </p>
                     </div>
                 ) : (
-                    <div className="space-y-2 pb-4">
+                    <div className="space-y-3 pb-5">
                         {lines.map((line, index) => {
                             const isSelected = selectedLineId === line.id;
                             const isEditing = editingLineId === line.id;
@@ -296,7 +277,7 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                                     onClick={() => !isEditing && onSelectLine(line.id)}
                                     onDoubleClick={() => startEditing(line.id, line.originalText)}
                                     className={cn(
-                                        "group relative p-3 rounded-lg border transition-all duration-200 cursor-pointer",
+                                        "group relative p-4 sm:p-5 rounded-xl border transition-all duration-200 cursor-pointer",
                                         // État par défaut
                                         "bg-slate-800/30 border-white/5 hover:bg-slate-800/50 hover:border-white/10",
                                         // Sélectionné
@@ -307,10 +288,10 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                                         isEditing && "bg-blue-500/10 border-blue-500/30"
                                     )}
                                 >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3.5">
                         {/* Numéro de ligne */}
                         <span className={cn(
-                            "flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold",
+                            "flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold",
                             isSelected
                                 ? "bg-primary text-primary-foreground"
                                 : line.isSynced
@@ -320,11 +301,11 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                             {index + 1}
                         </span>
 
-                        {/* Section badge (AMÉLIORÉ) */}
+                        {/* Section badge */}
                         {line.section && (
                             <Badge
                                 className={cn(
-                                    "text-xs font-semibold px-2 py-0.5",
+                                    "text-xs font-semibold px-2.5 py-1",
                                     line.isInstrumental
                                         ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
                                         : "bg-blue-500/20 text-blue-300 border-blue-500/30"
@@ -345,7 +326,7 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                                         onKeyDown={handleEditKeyDown}
                                         onBlur={saveEdit}
                                         placeholder="[C] Lyrics..."
-                                        className="h-8 text-sm bg-slate-900/50 border-white/20 font-mono"
+                                        className="h-9 text-sm bg-slate-900/50 border-white/20 font-mono"
                                         onClick={(e) => e.stopPropagation()}
                                     />
                                     <TooltipProvider>
@@ -381,7 +362,7 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                                 </div>
                             ) : (
                                 <div className={cn(
-                                    "text-sm",
+                                    "text-[15px] leading-relaxed",
                                     isSelected ? "text-foreground font-medium" : "text-foreground/80"
                                 )}>
                                     {renderLineContent(line)}
@@ -394,7 +375,6 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                                             <div className="flex items-center gap-2">
                                                 {/* Timestamp éditable */}
                                                 {editingTimestampId === line.id ? (
-                                                    // Mode édition du timestamp
                                                     <div className="flex items-center gap-1">
                                                         <Input
                                                             ref={timestampInputRef}
@@ -403,7 +383,7 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                                                             onKeyDown={handleTimestampKeyDown}
                                                             onBlur={saveTimestampEdit}
                                                             placeholder="mm:ss.ms"
-                                                            className="h-7 w-24 text-xs font-mono bg-slate-900/50 border-white/20 text-center"
+                                                            className="h-8 w-24 text-xs font-mono bg-slate-900/50 border-white/20 text-center"
                                                             onClick={(e) => e.stopPropagation()}
                                                         />
                                                         <TooltipProvider>
@@ -448,7 +428,7 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
                                                                         startEditingTimestamp(line.id, line.timestamp);
                                                                     }}
                                                                     className={cn(
-                                                                        "text-xs font-mono px-2 py-1 rounded cursor-pointer transition-all",
+                                                                        "text-xs font-mono px-2.5 py-1 rounded cursor-pointer transition-all",
                                                                         "hover:ring-1 hover:ring-primary/50",
                                                                         line.isSynced
                                                                             ? "bg-green-500/10 text-green-400 hover:bg-green-500/20"
@@ -546,4 +526,3 @@ const UnifiedLyricsList: React.FC<UnifiedLyricsListProps> = ({
 };
 
 export default UnifiedLyricsList;
-

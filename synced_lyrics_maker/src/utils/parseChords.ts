@@ -1,24 +1,20 @@
-import { ChordLine, ChordSymbol } from "@/types";
+import { ChordLine, ChordSymbol, ChordNotation } from "@/types";
 import { normalizeRootToEnglish, rootToSemitone } from "@/utils/chordNotation";
-
-type InputNotation = "english" | "latin" | "numerical";
 
 /**
  * Root supportés:
  * - English: C, F#, Bb
  * - Latin: Do, Ré, Sol#, Sib, etc.
- * - Nashville: 1..7 avec altérations (#4, b7)
  */
 const ENGLISH_ROOT = "[A-G](?:#|b)?";
 const LATIN_ROOT = "(?:Do|Re|Ré|Mi|Fa|Sol|La|Si)(?:#|♯|b|♭)?";
-const NASHVILLE_ROOT = "(?:[b#]?[1-7])";
-const ANY_ROOT = `(?:${ENGLISH_ROOT}|${LATIN_ROOT}|${NASHVILLE_ROOT})`;
+const ANY_ROOT = `(?:${ENGLISH_ROOT}|${LATIN_ROOT})`;
 
 /**
  * Capture: root, quality (tout le reste), et bass optionnel (/root)
- * Ex: Cmaj7, Rém7, b7sus4, 5/7, Sol/Si
+ * Ex: Cmaj7, Rém7, Sol/Si
  */
-const CHORD_REGEX = new RegExp(`^(${ANY_ROOT})(.*?)(?:\/(${ANY_ROOT}))?$`, "iu");
+const CHORD_REGEX = new RegExp(`^(${ANY_ROOT})(.*?)(?:\\/(${ANY_ROOT}))?$`, "iu");
 
 function normalizeAccidental(value: string): string {
   return value.replace(/♯/g, "#").replace(/♭/g, "b");
@@ -26,11 +22,6 @@ function normalizeAccidental(value: string): string {
 
 function canonicalizeRoot(rawRoot: string): string {
   const root = normalizeAccidental(rawRoot.trim());
-
-  // Nashville: 1..7 avec altération éventuelle
-  if (/^[b#]?[1-7]$/i.test(root)) {
-    return root.toLowerCase();
-  }
 
   // English: C, F#, Bb (insensible à la casse)
   const englishMatch = root.match(/^([a-g])([#b]?)$/i);
@@ -60,25 +51,24 @@ function canonicalizeRoot(rawRoot: string): string {
   return root;
 }
 
-function inferRootNotation(root: string): InputNotation {
-  if (/^[b#]?[1-7]$/i.test(root)) return "numerical";
+function inferRootNotation(root: string): ChordNotation {
   if (/^(Do|Re|Ré|Mi|Fa|Sol|La|Si)/i.test(root)) return "latin";
   return "english";
 }
 
-function normalizeRoot(root: string, key: string): string {
+function normalizeRoot(root: string): string {
   const canonicalRoot = canonicalizeRoot(root);
   const notation = inferRootNotation(canonicalRoot);
-  return normalizeRootToEnglish(canonicalRoot, notation, key);
+  return normalizeRootToEnglish(canonicalRoot, notation);
 }
 
-function isSupportedRoot(root: string, key: string): boolean {
-  const normalized = normalizeRoot(root, key);
+function isSupportedRoot(root: string): boolean {
+  const normalized = normalizeRoot(root);
   return rootToSemitone(normalized) !== -1;
 }
 
 /** Validation partagée pour l'UI et le parsing */
-export function isChordTokenSupported(token: string, key = "C"): boolean {
+export function isChordTokenSupported(token: string): boolean {
   const trimmed = token.trim();
   if (!trimmed) return false;
 
@@ -86,8 +76,8 @@ export function isChordTokenSupported(token: string, key = "C"): boolean {
   if (!match) return false;
 
   const [, root, , bass] = match;
-  if (!isSupportedRoot(root, key)) return false;
-  if (bass && !isSupportedRoot(bass, key)) return false;
+  if (!isSupportedRoot(root)) return false;
+  if (bass && !isSupportedRoot(bass)) return false;
   return true;
 }
 
@@ -98,11 +88,9 @@ export function isChordTokenSupported(token: string, key = "C"): boolean {
 function generateHint(quality: string, bass?: string): string | undefined {
   const q = quality.toLowerCase();
 
-  // Accords de base
   if (q === '' || q === 'maj') return 'Accord majeur';
   if (q === 'm' || q === 'min') return 'Accord mineur';
 
-  // Septièmes
   if (q === '7') return 'Septième de dominante';
   if (q === 'maj7') return 'Septième majeure';
   if (q === 'm7' || q === 'min7') return 'Septième mineure';
@@ -110,15 +98,12 @@ function generateHint(quality: string, bass?: string): string | undefined {
   if (q === 'm7b5') return 'Semi-diminué (mineur 7 bémol 5)';
   if (q === 'dim7') return 'Septième diminuée';
 
-  // Diminués / Augmentés
   if (q === 'dim') return 'Accord diminué';
   if (q === 'aug' || q === '+') return 'Accord augmenté';
 
-  // Suspensions
   if (q === 'sus2') return 'Suspendu 2 (sans tierce)';
   if (q === 'sus4') return 'Suspendu 4 (sans tierce)';
 
-  // Extensions
   if (q === 'add9') return 'Ajout de neuvième';
   if (q === '9') return 'Neuvième de dominante';
   if (q === 'maj9') return 'Neuvième majeure';
@@ -128,10 +113,8 @@ function generateHint(quality: string, bass?: string): string | undefined {
   if (q === '6') return 'Sixte ajoutée';
   if (q === 'm6' || q === 'min6') return 'Mineur sixte';
 
-  // Power chord
   if (q === '5') return 'Power chord (quinte)';
 
-  // Slash chord info supplémentaire
   if (!q && bass) return 'Accord majeur avec basse inversée';
   if (q === 'm' && bass) return 'Accord mineur avec basse inversée';
 
@@ -140,10 +123,9 @@ function generateHint(quality: string, bass?: string): string | undefined {
 
 /**
  * Parse une chaîne d'accord unique en ChordSymbol
- * Ex: "C/E" -> { label: "C/E", root: "C", quality: "", bass: "E", hint: "Accord majeur avec basse inversée" }
- * Ex: "Gmaj7" -> { label: "Gmaj7", root: "G", quality: "maj7", hint: "Septième majeure" }
+ * Ex: "C/E" -> { label: "C/E", root: "C", quality: "", bass: "E" }
  */
-export function parseChordSymbol(token: string, options?: { key?: string }): ChordSymbol {
+export function parseChordSymbol(token: string): ChordSymbol {
   const trimmed = token.trim();
   const match = trimmed.match(CHORD_REGEX);
 
@@ -152,9 +134,8 @@ export function parseChordSymbol(token: string, options?: { key?: string }): Cho
   }
 
   const [, rawRoot, quality, rawBass] = match;
-  const key = options?.key ?? "C";
-  const root = normalizeRoot(rawRoot, key);
-  const bass = rawBass ? normalizeRoot(rawBass, key) : undefined;
+  const root = normalizeRoot(rawRoot);
+  const bass = rawBass ? normalizeRoot(rawBass) : undefined;
 
   return {
     label: trimmed,
@@ -166,19 +147,17 @@ export function parseChordSymbol(token: string, options?: { key?: string }): Cho
 }
 
 /**
- * Parse les accords depuis un texte brut multi-lignes
- * Chaque ligne devient une ChordLine contenant un ou plusieurs ChordSymbol
- * Les accords sont séparés par des espaces ou tabulations
- * L'id est un number incrémental (comme parseLyrics)
+ * Parse les accords depuis un texte brut multi-lignes.
+ * Chaque ligne devient une ChordLine contenant un ou plusieurs ChordSymbol.
  */
-export function parseChords(text: string, options?: { key?: string }): ChordLine[] {
+export function parseChords(text: string): ChordLine[] {
   return text
     .split('\n')
     .map(line => line.trim())
     .filter(line => line.length > 0)
     .map((line, index) => {
       const tokens = line.split(/\s+/).filter(t => t.length > 0);
-      const chords = tokens.map((token) => parseChordSymbol(token, options));
+      const chords = tokens.map((token) => parseChordSymbol(token));
 
       return {
         id: index + 1,
@@ -189,4 +168,3 @@ export function parseChords(text: string, options?: { key?: string }): ChordLine
       };
     });
 }
-
